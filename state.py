@@ -1,7 +1,7 @@
 import random
 
 def trust_status(value):
-    if value >= 3: return "green" "Confident"
+    if value >= 3: return "green", "Confident"
     elif value >= 1:  return "yellow", "Cooperative"
     elif value == 0:  return "white",  "Neutral"
     elif value >= -3: return "red",    "Guarded"
