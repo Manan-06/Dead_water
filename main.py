@@ -29,20 +29,38 @@ def build_actions(state):
     actions.append(("E", "Explore this room", 1))
 
     # Talk to suspects in this room
+    suspect_keys = ["T", "U", "V"]
+    key_index = 0
     for sid, suspect in state["suspects"].items():
         if suspect["location"] == room_id:
+            key = suspect_keys[key_index]
             if is_suspect_available(sid, state):
                 actions.append((
-                    "T",
+                    key,
                     f"Talk to {suspect['name']}",
                     1
                 ))
             else:
                 actions.append((
-                    "T",
+                    key,
                     f"Talk to {suspect['name']} [dim](hostile — won't engage)[/dim]",
                     1
                 ))
+            key_index += 1
+
+    suspect_keys = ["T", "U", "V"]
+    interrogate_keys = ["I", "O", "P"]
+    key_index = 0
+    for sid, suspect in state["suspects"].items():
+        if suspect["location"] == room_id:
+            talk_key = suspect_keys[key_index]
+            int_key = interrogate_keys[key_index]
+            if is_suspect_available(sid, state):
+                actions.append((talk_key, f"Talk to {suspect['name']}", 1))
+                actions.append((int_key, f"Interrogate {suspect['name']} [dim](-1 trust)[/dim]", 1))
+            else:
+                actions.append((talk_key, f"[dim]{suspect['name']} (hostile)[/dim]", 1))
+            key_index += 1
 
     # Movement options
     for i, connection in enumerate(room["connections"]):
@@ -69,6 +87,7 @@ def build_actions(state):
     # Accusation — when enough evidence exists
     actions.append(("A", "Make an accusation", 1))
 
+    actions.append(("Q", "Quit game", 0))
     return actions
 
 
@@ -198,34 +217,10 @@ def move_to_room(room_id, state):
 #  SIMPLE SUSPECT CONVERSATION (PROTOTYPE)
 # ─────────────────────────────────────────────
 
-def talk_to_suspect(suspect_id, state):
-    """
-    Prototype conversation — will be replaced
-    by full dialogue system in Phase 5.
-    """
-    suspect = state["suspects"][suspect_id]
-
-    if not is_suspect_available(suspect_id, state):
-        console.print(
-            f"\n  [red]{suspect['name']} refuses to speak with you.[/red]"
-        )
-        return
-
-    console.print(f"\n  [bold white]{suspect['name']}[/bold white]")
-    console.print(
-        f"  [dim]Trust: {suspect['trust']:+d}[/dim]"
-    )
-    console.print(
-        f"\n  [white]\"I don't have anything to say to you "
-        f"at the moment, Detective.\"[/white]"
-    )
-    console.print(
-        "\n  [dim](Full dialogue coming in Phase 5)[/dim]"
-    )
-
-    # Prototype: talking gives +0 trust
-    # Just shows the interaction works
-    press_enter()
+def talk_to_suspect(suspect_id, state, action_type="talk"):
+    """Talk to a suspect using the full dialogue system."""
+    from suspects import talk_to_suspect as dialogue_talk
+    dialogue_talk(suspect_id, state, action_type)
 
 
 # ─────────────────────────────────────────────
@@ -333,12 +328,31 @@ def execute_action(choice, actions, state):
         return True
 
     # TALK
-    if choice == "t":
+    if choice in ("t", "u", "v"):
         room_id = state["current_room"]
-        for sid, suspect in state["suspects"].items():
-            if suspect["location"] == room_id:
-                talk_to_suspect(sid, state)
-                break
+        suspect_keys = ["t", "u", "v"]
+        key_index = suspect_keys.index(choice)
+        suspects_in_room = [
+            sid for sid, s in state["suspects"].items()
+            if s["location"] == room_id
+        ]
+        if key_index < len(suspects_in_room):
+            suspect_id = suspects_in_room[key_index]
+            talk_to_suspect(suspect_id, state)
+        spend_action(state)
+        return True
+    
+    if choice in ("i", "o", "p"):
+        room_id = state["current_room"]
+        interrogate_keys = ["i", "o", "p"]
+        key_index = interrogate_keys.index(choice)
+        suspects_in_room = [
+            sid for sid, s in state["suspects"].items()
+            if s["location"] == room_id
+        ]
+        if key_index < len(suspects_in_room):
+            suspect_id = suspects_in_room[key_index]
+            talk_to_suspect(suspect_id, state, action_type="interrogate")
         spend_action(state)
         return True
 
@@ -373,6 +387,12 @@ def execute_action(choice, actions, state):
             change_trust(sid, -1, state)
         run_meeting(state)
         return True
+    
+    # GAME ENDING
+    if choice == "q":
+        import sys
+        console.print("\n  [dim]Quitting game...[/dim]\n")
+        sys.exit(0)
 
     return False
 

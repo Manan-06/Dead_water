@@ -77,7 +77,7 @@ ROOMS = {
             "two teak chairs, a small table. "
             "Thomas Whitfield sits in the covered section with a blanket."
         ),
-        "connections": ["main_saloon", "main_deck_corridor"],
+        "connections": ["main_saloon"],
         "clues": ["thomas_envelope", "bow_scuff_marks", "thomas_notes"],
     },
 
@@ -90,7 +90,7 @@ ROOMS = {
             "Gerald Ashworth has colonised the sofa nearest the bar."
         ),
         "connections": ["bow_deck", "dining_room", "library",
-                        "main_deck_corridor"],
+                        "guest_cabin_1", "guest_cabin_2", "communications_room"],
         "clues": ["gerald_glasses", "gerald_note", "gerald_phone",
                   "gerald_confession"],
     },
@@ -103,7 +103,7 @@ ROOMS = {
             "Glasses uncleared, napkins unfolded. "
             "Nikolai Voss sits at the far end, facing the door. Always facing the door."
         ),
-        "connections": ["main_saloon", "galley_corridor"],
+        "connections": ["main_saloon", "galley"],
         "clues": ["dinner_seating", "richard_dinner_placement",
                   "nikolai_notepad", "napkin_note"],
     },
@@ -166,7 +166,7 @@ ROOMS = {
             "The stern railing overlooks the harbour. "
             "Below the railing, dark water."
         ),
-        "connections": ["dining_room", "main_deck_corridor"],
+        "connections": ["dining_room", "main_saloon"],
         "clues": ["railing_disturbance", "stern_tissue", "object_in_water"],
     },
 

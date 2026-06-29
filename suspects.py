@@ -1,0 +1,378 @@
+from rich.console import Console
+from rich.panel import Panel
+from rich.rule import Rule
+from state import (change_trust, is_suspect_available,
+                   spend_action, add_clue)
+from ui import (press_enter, get_choice, show_trust_change,
+                show_clue_found, pause, clear, show_hud)
+from data.clues_data import CLUES
+
+console = Console()
+
+
+# ─────────────────────────────────────────────
+#  CORE CONVERSATION FUNCTION
+# ─────────────────────────────────────────────
+
+def talk_to_suspect(suspect_id, state, action_type="talk"):
+    """
+    Main conversation function.
+    action_type: "talk" (no direct challenge)
+                 "interrogate" (includes direct challenge, costs -1 trust)
+    """
+    from data.rooms_data import ROOMS
+
+    suspect = state["suspects"][suspect_id]
+
+    # Check availability
+    if not is_suspect_available(suspect_id, state):
+        console.print(
+            f"\n  [red]{suspect['name']} turns away. "
+            f"They will not speak to you.[/red]"
+        )
+        press_enter()
+        return
+
+    # Apply interrogation trust cost
+    if action_type == "interrogate":
+        new_trust = change_trust(suspect_id, -1, state)
+        show_trust_change(suspect['name'], -1, new_trust)
+
+    # Get dialogue module for this suspect
+    dialogue = get_dialogue_module(suspect_id)
+    if dialogue is None:
+        # Placeholder for suspects without full dialogue yet
+        console.print(Panel(
+            f"[white]\"{suspect['name']} regards you carefully.\"\n\n"
+            f"[dim]\"I don't have anything to say to you "
+            f"at the moment, Detective.\"[/dim]",
+            title=f"[cyan]{suspect['name']}[/cyan]",
+            border_style="dim"
+        ))
+        press_enter()
+        return
+
+    # Run conversation loop
+    run_conversation(suspect_id, state, action_type, dialogue)
+
+
+def get_dialogue_module(suspect_id):
+    """Load the dialogue module for a suspect."""
+    try:
+        if suspect_id == "gerald":
+            from dialogues import gerald
+            return gerald
+        elif suspect_id == "priya":
+            from dialogues import priya
+            return priya
+        elif suspect_id == "thomas":
+            from dialogues import thomas
+            return thomas
+        else:
+            return None
+    except ImportError:
+        return None
+
+
+# ─────────────────────────────────────────────
+#  CONVERSATION LOOP
+# ─────────────────────────────────────────────
+
+def run_conversation(suspect_id, state, action_type, dialogue):
+    """
+    Runs the conversation menu loop for a suspect.
+    Player picks topics until they choose to leave.
+    """
+    suspect = state["suspects"][suspect_id]
+
+    while True:
+        clear()
+        show_hud(state)
+
+        # Show suspect header
+        trust = suspect["trust"]
+        console.print(Panel(
+            f"[bold white]{suspect['name']}[/bold white]\n"
+            f"[dim]Trust: {trust:+d}  |  "
+            f"Location: {suspect['location'].replace('_', ' ').title()}[/dim]",
+            border_style="cyan"
+        ))
+
+        # Build topic menu
+        topics = get_available_topics(
+            suspect_id, state, action_type, dialogue
+        )
+
+        if not topics:
+            console.print(
+                "  [dim]There is nothing more to discuss.[/dim]"
+            )
+            press_enter()
+            return
+
+        # Show menu
+        console.print(
+            "\n  [bold yellow]What do you want to ask?[/bold yellow]\n"
+        )
+        menu_options = []
+        for i, (topic_id, topic_label) in enumerate(topics):
+            key = str(i + 1)
+            console.print(f"  [cyan][{key}][/cyan]  {topic_label}")
+            menu_options.append((key, topic_label))
+
+        console.print(f"  [cyan][L][/cyan]  Leave")
+        menu_options.append(("L", "Leave"))
+
+        choice = get_choice(menu_options)
+
+        if choice == "l":
+            return
+
+        # Get chosen topic
+        topic_index = int(choice) - 1
+        topic_id, _ = topics[topic_index]
+
+        # Run the topic
+        run_topic(topic_id, suspect_id, state, dialogue)
+
+
+# ─────────────────────────────────────────────
+#  TOPIC SYSTEM
+# ─────────────────────────────────────────────
+
+def get_available_topics(suspect_id, state, action_type, dialogue):
+    """
+    Returns list of (topic_id, label) tuples
+    available to the player right now.
+    """
+    topics = []
+    trust = state["suspects"][suspect_id]["trust"]
+
+    # Standard topics — always available
+    standard = [
+        ("background",     "Ask about their background"),
+        ("that_evening",   "Ask about the evening of the murder"),
+        ("other_suspects", "Ask what they've noticed about others"),
+    ]
+    topics.extend(standard)
+
+    # Direct challenge — interrogate only
+    if action_type == "interrogate":
+        challenges = get_direct_challenges(suspect_id, state, dialogue)
+        topics.extend(challenges)
+
+    # Evidence presentation topics
+    evidence_topics = get_evidence_topics(suspect_id, state, dialogue)
+    topics.extend(evidence_topics)
+
+    # Bluff — once per suspect
+    if not state["suspects"][suspect_id]["bluff_used"]:
+        bluffs = get_bluff_topics(suspect_id, state, dialogue)
+        topics.extend(bluffs)
+
+    return topics
+
+
+def get_direct_challenges(suspect_id, state, dialogue):
+    """
+    Returns available direct challenge topics
+    based on evidence found.
+    """
+    challenges = []
+    if not hasattr(dialogue, 'DIRECT_CHALLENGES'):
+        return challenges
+
+    for challenge_id, challenge_data in dialogue.DIRECT_CHALLENGES.items():
+        # Check if required evidence is found
+        required = challenge_data.get("requires", [])
+        if all(r in state["clues_found"] or
+               state.get(r, False)
+               for r in required):
+            challenges.append((
+                f"challenge_{challenge_id}",
+                f"[red]Challenge:[/red] {challenge_data['label']}"
+            ))
+
+    return challenges
+
+
+def get_evidence_topics(suspect_id, state, dialogue):
+    """
+    Returns topics for presenting found clues
+    that are relevant to this suspect.
+    """
+    topics = []
+    if not hasattr(dialogue, 'EVIDENCE_REACTIONS'):
+        return topics
+
+    for clue_id, reaction_data in dialogue.EVIDENCE_REACTIONS.items():
+        if clue_id in state["clues_found"]:
+            topics.append((
+                f"evidence_{clue_id}",
+                f"Present: {reaction_data['label']}"
+            ))
+
+    return topics
+
+
+def get_bluff_topics(suspect_id, state, dialogue):
+    """Returns available bluff options."""
+    bluffs = []
+    if not hasattr(dialogue, 'BLUFFS'):
+        return bluffs
+
+    for bluff_id, bluff_data in dialogue.BLUFFS.items():
+        bluffs.append((
+            f"bluff_{bluff_id}",
+            f"[dim]Bluff:[/dim] {bluff_data['label']}"
+        ))
+
+    return bluffs
+
+
+def run_topic(topic_id, suspect_id, state, dialogue):
+    """Execute a conversation topic and handle consequences."""
+    suspect = state["suspects"][suspect_id]
+    trust = suspect["trust"]
+
+    # Determine trust level bracket
+    if trust >= 5:    trust_level = "full"
+    elif trust >= 3:  trust_level = "high"
+    elif trust >= 1:  trust_level = "mid"
+    elif trust == 0:  trust_level = "neutral"
+    else:             trust_level = "low"
+
+    # Standard topics
+    if topic_id in ("background", "that_evening", "other_suspects"):
+        responses = getattr(dialogue, 'RESPONSES', {})
+        topic_responses = responses.get(topic_id, {})
+        response = topic_responses.get(
+            trust_level,
+            topic_responses.get("neutral", "[dim]They say nothing useful.[/dim]")
+        )
+        show_response(suspect["name"], response)
+
+    # Direct challenge
+    elif topic_id.startswith("challenge_"):
+        challenge_id = topic_id.replace("challenge_", "")
+        handle_challenge(
+            challenge_id, suspect_id, state, dialogue, trust_level
+        )
+
+    # Evidence presentation
+    elif topic_id.startswith("evidence_"):
+        clue_id = topic_id.replace("evidence_", "")
+        handle_evidence(clue_id, suspect_id, state, dialogue, trust_level)
+
+    # Bluff
+    elif topic_id.startswith("bluff_"):
+        bluff_id = topic_id.replace("bluff_", "")
+        handle_bluff(bluff_id, suspect_id, state, dialogue, trust_level)
+
+
+def handle_challenge(challenge_id, suspect_id, state, dialogue,
+                     trust_level):
+    """Handle a direct challenge topic."""
+    challenges = dialogue.DIRECT_CHALLENGES.get(challenge_id, {})
+    responses = challenges.get("responses", {})
+    response = responses.get(
+        trust_level,
+        responses.get("neutral", "[dim]They deflect.[/dim]")
+    )
+    show_response(state["suspects"][suspect_id]["name"], response)
+
+    # Check if this catches a lie
+    if challenge_id in challenges.get("catches_lie", []):
+        if challenge_id not in state["suspects"][suspect_id]["lies_caught"]:
+            state["suspects"][suspect_id]["lies_caught"].append(challenge_id)
+            new_trust = change_trust(suspect_id, 1, state)
+            console.print(
+                f"\n  [green]Contradiction caught. "
+                f"Trust increases.[/green]"
+            )
+            show_trust_change(
+                state["suspects"][suspect_id]["name"], 1, new_trust
+            )
+
+
+def handle_evidence(clue_id, suspect_id, state, dialogue, trust_level):
+    """Handle presenting a clue to a suspect."""
+    reactions = dialogue.EVIDENCE_REACTIONS.get(clue_id, {})
+    responses = reactions.get("responses", {})
+    response = responses.get(
+        trust_level,
+        responses.get("neutral", "[dim]They look at it carefully.[/dim]")
+    )
+    show_response(state["suspects"][suspect_id]["name"], response)
+
+    # Trust change from evidence presentation
+    trust_change = reactions.get("trust_change", 0)
+    if trust_change != 0:
+        new_trust = change_trust(suspect_id, trust_change, state)
+        show_trust_change(
+            state["suspects"][suspect_id]["name"],
+            trust_change, new_trust
+        )
+
+    # Unlock new clue if reaction triggers it
+    unlocks = reactions.get("unlocks_clue")
+    if unlocks and unlocks not in state["clues_found"]:
+        add_clue(unlocks, state)
+        show_clue_found(CLUES[unlocks])
+
+
+def handle_bluff(bluff_id, suspect_id, state, dialogue, trust_level):
+    """Handle a bluff attempt."""
+    bluffs = dialogue.BLUFFS.get(bluff_id, {})
+    trust = state["suspects"][suspect_id]["trust"]
+
+    # Mark bluff as used
+    state["suspects"][suspect_id]["bluff_used"] = True
+
+    # Higher trust = more likely to call the bluff
+    if trust >= 1:
+        response_key = "calls_it"
+        trust_change = -2
+    else:
+        response_key = "believes_it"
+        trust_change = 0
+
+    responses = bluffs.get("responses", {})
+    response = responses.get(
+        response_key,
+        "[dim]They look at you carefully.[/dim]"
+    )
+    show_response(state["suspects"][suspect_id]["name"], response)
+
+    if trust_change != 0:
+        new_trust = change_trust(suspect_id, trust_change, state)
+        console.print(
+            f"\n  [red]They saw through it. Trust drops.[/red]"
+        )
+        show_trust_change(
+            state["suspects"][suspect_id]["name"],
+            trust_change, new_trust
+        )
+
+
+# ─────────────────────────────────────────────
+#  DISPLAY HELPER
+# ─────────────────────────────────────────────
+
+def show_response(name, text):
+    """Display a suspect's dialogue response."""
+    console.print()
+    console.print(Rule(style="dim"))
+    console.print(
+        f"\n  [bold white]{name}:[/bold white]\n"
+    )
+    # Handle multi-paragraph responses
+    paragraphs = text.strip().split("\n")
+    for para in paragraphs:
+        if para.strip():
+            console.print(f"  [white]{para.strip()}[/white]")
+        else:
+            console.print()
+    console.print()
+    console.print(Rule(style="dim"))
+    press_enter()
