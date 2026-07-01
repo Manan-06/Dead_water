@@ -68,11 +68,19 @@ def get_dialogue_module(suspect_id):
         elif suspect_id == "thomas":
             from dialogues import thomas
             return thomas
+        elif suspect_id == "nikolai":
+            from dialogues import nikolai
+            return nikolai
+        elif suspect_id == "martin":
+            from dialogues import martin
+            return martin
+        elif suspect_id == "dante":
+            from dialogues import dante
+            return dante
         else:
             return None
     except ImportError:
         return None
-
 
 # ─────────────────────────────────────────────
 #  CONVERSATION LOOP

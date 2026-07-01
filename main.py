@@ -16,38 +16,14 @@ console = Console()
 
 #Action menu
 def build_actions(state):
-    """
-    Build the list of available actions based on
-    current room and game state.
-    Returns list of (key, label, cost) tuples.
-    """
     actions = []
     room_id = state["current_room"]
     room = ROOMS[room_id]
 
-    # Always available — Explore current room
+    # Always available
     actions.append(("E", "Explore this room", 1))
 
-    # Talk to suspects in this room
-    suspect_keys = ["T", "U", "V"]
-    key_index = 0
-    for sid, suspect in state["suspects"].items():
-        if suspect["location"] == room_id:
-            key = suspect_keys[key_index]
-            if is_suspect_available(sid, state):
-                actions.append((
-                    key,
-                    f"Talk to {suspect['name']}",
-                    1
-                ))
-            else:
-                actions.append((
-                    key,
-                    f"Talk to {suspect['name']} [dim](hostile — won't engage)[/dim]",
-                    1
-                ))
-            key_index += 1
-
+    # Talk and Interrogate suspects in this room — ONLY ONE LOOP
     suspect_keys = ["T", "U", "V"]
     interrogate_keys = ["I", "O", "P"]
     key_index = 0
@@ -57,37 +33,35 @@ def build_actions(state):
             int_key = interrogate_keys[key_index]
             if is_suspect_available(sid, state):
                 actions.append((talk_key, f"Talk to {suspect['name']}", 1))
-                actions.append((int_key, f"Interrogate {suspect['name']} [dim](-1 trust)[/dim]", 1))
+                actions.append((int_key, f"Interrogate {suspect['name']} (-1 trust)", 1))
             else:
                 actions.append((talk_key, f"[dim]{suspect['name']} (hostile)[/dim]", 1))
             key_index += 1
 
-    # Movement options
+    # Movement
     for i, connection in enumerate(room["connections"]):
         connected_room = ROOMS[connection]
         key = str(i + 1)
-        actions.append((
-            key,
-            f"Go to {connected_room['name']}",
-            0
-        ))
+        actions.append((key, f"Go to {connected_room['name']}", 0))
 
-    # Free actions — always available
+    # Free actions
     actions.append(("N", "Review Notebook", 0))
     actions.append(("B", "View Evidence Board", 0))
 
-    # Re-Check — costs full turn
+    # Re-Check
     if len(state["clues_found"]) >= 3:
         actions.append(("R", "Re-Check all evidence", 99))
 
-    # Player meeting — once per game
+    # Player meeting
     if not state["player_meeting_used"]:
         actions.append(("M", "Call emergency meeting", 1))
 
-    # Accusation — when enough evidence exists
+    # Accusation
     actions.append(("A", "Make an accusation", 1))
 
+    # Quit
     actions.append(("Q", "Quit game", 0))
+
     return actions
 
 
