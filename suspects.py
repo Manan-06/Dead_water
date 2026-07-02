@@ -149,14 +149,8 @@ def run_conversation(suspect_id, state, action_type, dialogue):
 # ─────────────────────────────────────────────
 
 def get_available_topics(suspect_id, state, action_type, dialogue):
-    """
-    Returns list of (topic_id, label) tuples
-    available to the player right now.
-    """
     topics = []
-    trust = state["suspects"][suspect_id]["trust"]
 
-    # Standard topics — always available
     standard = [
         ("background",     "Ask about their background"),
         ("that_evening",   "Ask about the evening of the murder"),
@@ -164,16 +158,14 @@ def get_available_topics(suspect_id, state, action_type, dialogue):
     ]
     topics.extend(standard)
 
-    # Direct challenge — interrogate only
-    if action_type == "interrogate":
+    # Direct challenge available for both interrogate types
+    if action_type in ("interrogate", "interrogate_meeting"):
         challenges = get_direct_challenges(suspect_id, state, dialogue)
         topics.extend(challenges)
 
-    # Evidence presentation topics
     evidence_topics = get_evidence_topics(suspect_id, state, dialogue)
     topics.extend(evidence_topics)
 
-    # Bluff — once per suspect
     if not state["suspects"][suspect_id]["bluff_used"]:
         bluffs = get_bluff_topics(suspect_id, state, dialogue)
         topics.extend(bluffs)

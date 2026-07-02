@@ -202,23 +202,9 @@ def talk_to_suspect(suspect_id, state, action_type="talk"):
 # ─────────────────────────────────────────────
 
 def run_meeting(state):
-    """
-    Prototype meeting — will be replaced
-    by full meeting system in Phase 6.
-    """
-    state["meeting_counter"] += 1
-    show_meeting_announcement(state["meeting_counter"])
-
-    console.print(Panel(
-        "[dim]All suspects have assembled.\n"
-        "Full meeting system coming in Phase 6.\n\n"
-        "For now — the meeting passes.[/dim]",
-        border_style="yellow"
-    ))
-    press_enter()
-
-    schedule_next_meeting(state)
-    state["meeting_triggered"] = False
+    """Run a passenger meeting using the full meeting system."""
+    from meetings import run_meeting as meeting_run
+    meeting_run(state)
 
 
 # ─────────────────────────────────────────────
