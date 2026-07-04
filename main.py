@@ -11,6 +11,8 @@ from ui import (clear, show_hud, show_trust_meters, show_room,
                 show_title_screen, press_enter, get_choice)
 from data.rooms_data import ROOMS
 from data.clues_data import CLUES
+from evidence import connect_clues, run_recheck, make_accusation
+
 
 console = Console()
 
@@ -51,6 +53,10 @@ def build_actions(state):
     # Re-Check
     if len(state["clues_found"]) >= 3:
         actions.append(("R", "Re-Check all evidence", 99))
+
+    # Connect clues
+    if len(state["clues_found"]) >= 2:
+        actions.append(("C", "Connect clues on evidence board", 1))
 
     # Player meeting
     if not state["player_meeting_used"]:
@@ -265,6 +271,11 @@ def execute_action(choice, actions, state):
         show_evidence_board(state)
         press_enter()
         return False
+    
+    if choice == "c":
+        connect_clues(state, CLUES)
+        spend_action(state)
+        return True
 
     # MOVEMENT — free, just changes room
     if cost == 0 and choice.isdigit():
@@ -318,26 +329,16 @@ def execute_action(choice, actions, state):
 
     # RE-CHECK
     if choice == "r":
-        console.print(
-            "\n  [dim]Re-checking all evidence...[/dim]"
-        )
-        # Full Re-Check system in Phase 7
-        console.print(
-            "  [dim](Full Re-Check system coming in Phase 7)[/dim]"
-        )
-        press_enter()
-        # Costs full turn
+        run_recheck(state, CLUES)
         state["actions_remaining"] = 0
         spend_action(state)
         return True
 
     # ACCUSATION
     if choice == "a":
-        console.print(
-            "\n  [dim](Accusation system coming in Phase 7)[/dim]"
-        )
-        press_enter()
-        return False
+        make_accusation(state, CLUES)
+        spend_action(state)
+        return True
 
     # PLAYER MEETING
     if choice == "m":
@@ -364,6 +365,15 @@ def execute_action(choice, actions, state):
 def game_loop(state):
     """The main game loop."""
     from rich.panel import Panel
+
+    # TEMPORARY TEST — remove after testing
+    for clue in ["router_log", "cigarette_end", "dante_carry_case",
+                "dante_business_cards", "vial_packaging"]:
+        state["clues_found"].add(clue)
+    for i in range(5):
+        state["evidence_connections"].append(
+            (f"clue_a_{i}", f"clue_b_{i}", f"Test connection {i}", "dante")
+        )
 
     while not state["game_over"]:
 
