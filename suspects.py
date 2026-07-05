@@ -195,7 +195,69 @@ def get_direct_challenges(suspect_id, state, dialogue):
 
     return challenges
 
+def _check_standard_flags(topic_id, suspect_id, trust_level, state):
+    """Set story flags based on conversation outcomes."""
 
+    # Priya confession — trust +5, that_evening topic
+    if (suspect_id == "priya"
+            and topic_id == "that_evening"
+            and trust_level == "full"
+            and not state.get("priya_confession")):
+        state["priya_confession"] = True
+        console.print(
+            "\n  [green]Priya has told you everything.[/green]"
+        )
+
+    # Thomas admits private meeting — trust high+, that_evening
+    if (suspect_id == "thomas"
+            and topic_id == "that_evening"
+            and trust_level in ("high", "full")
+            and not state.get("thomas_meeting_admitted")):
+        state["thomas_meeting_admitted"] = True
+
+    # Nikolai reveals identity — trust high+, background
+    if (suspect_id == "nikolai"
+            and topic_id == "background"
+            and trust_level in ("high", "full")
+            and not state.get("nikolai_identity_revealed")):
+        state["nikolai_identity_revealed"] = True
+        console.print(
+            "\n  [cyan]Nikolai Voss has revealed his true identity.[/cyan]"
+        )
+
+    # Dante cover blown — other_suspects at high trust with Nikolai
+    if (suspect_id == "nikolai"
+            and topic_id == "other_suspects"
+            and trust_level in ("high", "full")
+            and not state.get("dante_cover_blown")):
+        state["dante_cover_blown"] = True
+
+
+def _check_evidence_flags(clue_id, suspect_id, state):
+    """Set story flags when specific evidence is presented."""
+
+    # Aconitine identified — toxicology presented to Dr Soames
+    if clue_id == "toxicology_kit":
+        state["aconitine_identified"] = True
+
+    # Vial found flag
+    if clue_id == "scotch_glass_area" and suspect_id == "priya":
+        state["vial_found"] = True
+
+    # Gerald message found
+    if clue_id == "gerald_phone":
+        state["gerald_message_found"] = True
+
+    # Thomas documents handed over
+    if (clue_id == "thomas_envelope"
+            and suspect_id == "thomas"
+            and not state.get("documents_handed_over")):
+        state["documents_handed_over"] = True
+        console.print(
+            "\n  [green]Thomas has handed over the original documents.[/green]"
+        )
+
+        
 def get_evidence_topics(suspect_id, state, dialogue):
     """
     Returns topics for presenting found clues
@@ -235,7 +297,6 @@ def run_topic(topic_id, suspect_id, state, dialogue):
     suspect = state["suspects"][suspect_id]
     trust = suspect["trust"]
 
-    # Determine trust level bracket
     if trust >= 5:    trust_level = "full"
     elif trust >= 3:  trust_level = "high"
     elif trust >= 1:  trust_level = "mid"
@@ -252,17 +313,21 @@ def run_topic(topic_id, suspect_id, state, dialogue):
         )
         show_response(suspect["name"], response)
 
+        # Flag wiring for standard topics
+        _check_standard_flags(topic_id, suspect_id, trust_level, state)
+
     # Direct challenge
     elif topic_id.startswith("challenge_"):
         challenge_id = topic_id.replace("challenge_", "")
-        handle_challenge(
-            challenge_id, suspect_id, state, dialogue, trust_level
-        )
+        handle_challenge(challenge_id, suspect_id, state, dialogue, trust_level)
 
     # Evidence presentation
     elif topic_id.startswith("evidence_"):
         clue_id = topic_id.replace("evidence_", "")
         handle_evidence(clue_id, suspect_id, state, dialogue, trust_level)
+
+        # Flag wiring for evidence
+        _check_evidence_flags(clue_id, suspect_id, state)
 
     # Bluff
     elif topic_id.startswith("bluff_"):

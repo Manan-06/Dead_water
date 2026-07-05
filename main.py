@@ -106,7 +106,9 @@ def explore_room(state):
         add_clue(clue_id, state)
         newly_found.append(clue_id)
 
-        # Set story flags when key clues are found
+        # After add_clue(clue_id, state) in explore_room:
+        if clue_id == "vial":
+            state["vial_found"] = True
         if clue_id == "router_log":
             state["router_log_found"] = True
         elif clue_id == "alderton_draft":
