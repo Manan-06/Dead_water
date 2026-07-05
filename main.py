@@ -4,6 +4,8 @@
 import sys
 from rich.console import Console
 from rich.panel import Panel
+from rich.rule import Rule
+import time
 
 from state import (get_initial_state, spend_action,
                    check_meeting_trigger, schedule_next_meeting,
@@ -12,7 +14,7 @@ from state import (get_initial_state, spend_action,
 from ui import (clear, show_hud, show_trust_meters, show_room,
                 show_notebook, show_evidence_board, show_action_menu,
                 show_clue_found, show_no_clue, show_trust_change,
-                show_title_screen, press_enter, get_choice)
+                show_title_screen, press_enter, get_choice, pause)
 from data.rooms_data import ROOMS
 from data.clues_data import CLUES
 from evidence import connect_clues, run_recheck, make_accusation
@@ -60,7 +62,7 @@ def build_actions(state):
     # Connect clues
     real_clues = [c for c in state["clues_found"] if c in CLUES]
     if len(real_clues) >= 2:
-        actions.append(("C", "Connect clues on evidence board", 1))
+        actions.append(("C", "Connect clues on evidence board", 0))
 
     # Re-Check
     if len(real_clues) >= 3:
@@ -257,7 +259,11 @@ def execute_action(choice, actions, state):
             check_revisit_flags(state)
         else:
             show_no_clue()
-        spend_action(state)
+        new_turn = spend_action(state)
+        if new_turn:
+            console.print(
+                f"\n [dim]- TURN {state['turn']} -[/dim]"
+            )
         return True
 
     # TALK
@@ -291,13 +297,13 @@ def execute_action(choice, actions, state):
     # CONNECT CLUES
     if choice == "c":
         connect_clues(state, CLUES)
-        spend_action(state)
-        return True
+        return False
 
     # RE-CHECK
     if choice == "r":
         run_recheck(state, CLUES)
-        state["actions_remaining"] = 0
+        # Consumes full turn regardless of actions remaining
+        state["actions_remaining"] = 1
         spend_action(state)
         return True
 
@@ -438,6 +444,212 @@ def game_loop(state):
         choice = get_choice([(k, l) for k, l, c in actions])
         execute_action(choice, actions, state)
 
+def show_opening_sequence(state):
+    """
+    The case file briefing shown before Turn 1.
+    Sets the scene and establishes James's situation.
+    """
+    clear()
+
+    # Screen 1 — Case file
+    console.print(Panel(
+        "\n"
+        "[bold white]METROPOLITAN POLICE SERVICE[/bold white]\n"
+        "[dim]Organised Crime Unit — Operation GROUNDSWELL[/dim]\n"
+        "[dim]Subject Briefing — DS James Okafor[/dim]\n\n"
+        "[cyan]SUBJECT:[/cyan]      [white]Richard Calloway, 63[/white]\n"
+        "[dim]              Chairman, Calloway Maritime Holdings[/dim]\n\n"
+        "[cyan]MANDATE:[/cyan]      [white]Board the subject's private vessel,\n"
+        "              The Meridian, under cover as a security\n"
+        "              consultant retained for a pre-voyage\n"
+        "              risk assessment.[/white]\n\n"
+        "[dim]              Objective: identify and document evidence\n"
+        "              of involvement in controlled substance\n"
+        "              trafficking via West African shipping routes.\n\n"
+        "              No operational action to be taken aboard.\n"
+        "              Observe. Document. Return.[/dim]\n\n"
+        "[cyan]DURATION:[/cyan]     [white]3-day voyage, Portsmouth to Monaco[/white]\n"
+        "[cyan]DEPARTURE:[/cyan]    [white]Friday, 07:00[/white]\n\n"
+        "[dim]              — Authorised: DCI Hargreaves, OCU[/dim]\n",
+        border_style="dim",
+        title="[dim]CONFIDENTIAL[/dim]"
+    ))
+    press_enter()
+
+    # Screen 2 — Operation suspended stamp
+    clear()
+    console.print(Panel(
+        "\n"
+        "[bold white]METROPOLITAN POLICE SERVICE[/bold white]\n"
+        "[dim]Organised Crime Unit — Operation GROUNDSWELL[/dim]\n\n"
+        "[red]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[/red]\n\n"
+        "[bold red]  OPERATION SUSPENDED[/bold red]\n\n"
+        "[red]  Subject deceased — aboard vessel[/red]\n"
+        "[red]  Pending investigation[/red]\n"
+        "[red]  DS Okafor to assume investigating officer role[/red]\n"
+        "[red]  Authorised: DCI Hargreaves[/red]\n"
+        "[dim]  [timestamp: 01:22][/dim]\n\n"
+        "[red]━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━[/red]\n",
+        border_style="red"
+    ))
+    press_enter()
+
+    # Screen 3 — The situation
+    clear()
+    console.print(Panel(
+        "\n"
+        "[white]Your mission changed at 01:00 this morning.[/white]\n\n"
+        "[bold white]Richard Calloway is dead.[/bold white]\n\n"
+        "[white]You came here to build a case against him.\n"
+        "Now you have to solve his murder.[/white]\n\n"
+        "[dim]The storm has sealed the yacht.\n"
+        "No one is leaving until morning — at the earliest.\n"
+        "That includes the killer.[/dim]\n\n"
+        "[white]You have time.\n"
+        "You have authority.\n"
+        "You have everything you observed before he died.[/white]\n\n"
+        "[bold white]Use it.[/bold white]\n",
+        border_style="cyan"
+    ))
+    press_enter()
+
+    # Screen 4 — Vignettes
+    clear()
+    console.print(Rule("[dim]EARLIER THAT EVENING[/dim]", style="dim"))
+
+    vignettes = [
+        (
+            "17:30 — THE WELCOME GATHERING",
+            "You watched them the way you always watch rooms —\n"
+            "from the edges, reading exits, reading faces.\n\n"
+            "Richard Calloway made a toast. Glenfarclas 25, neat.\n"
+            "He raised the glass toward the group and smiled\n"
+            "the smile you had studied in two years of photographs.\n\n"
+            "\"To new business,\" he said. \"And old friendships.\"\n\n"
+            "Thomas Whitfield did not smile back."
+        ),
+        (
+            "20:25 — DINNER",
+            "Richard arrived late. Pale. He said: a headache.\n\n"
+            "He ate almost nothing. Drank only water.\n"
+            "You noted it — a man who controlled every room\n"
+            "he entered, suddenly not quite controlling this one.\n\n"
+            "Across the table, Dante Reyes ate normally.\n"
+            "He did not look at Richard once."
+        ),
+        (
+            "21:15 — THE CORRIDOR",
+            "After dinner. You were in the corridor when Richard\n"
+            "passed you on his way back upstairs.\n\n"
+            "He stopped.\n\n"
+            "\"Okafor.\" He said your name the way powerful men\n"
+            "say names — testing the weight of it.\n"
+            "\"Enjoying the voyage?\"\n\n"
+            "\"Very much, Mr. Calloway.\"\n\n"
+            "He looked at you for a moment longer than necessary.\n"
+            "Then he smiled. \"Good,\" he said. And went upstairs.\n\n"
+            "You went to bed thinking you had three more days."
+        ),
+        (
+            "00:40 — THE ALARM",
+            "The sound of running in the corridor.\n\n"
+            "Marcus Webb's face at your door — the steward,\n"
+            "trying to hold his voice steady.\n\n"
+            "\"Mr. Okafor. Sir. You need to come.\""
+        ),
+    ]
+
+    for title, text in vignettes:
+        console.print(f"\n  [bold dim]{title}[/bold dim]\n")
+        for line in text.split("\n"):
+            if line:
+                console.print(f"  [white]{line}[/white]")
+            else:
+                console.print()
+        press_enter()
+
+    # Screen 5 — James's private moment
+    clear()
+    console.print(Rule("[dim]01:15[/dim]", style="dim"))
+    console.print()
+
+    james_thoughts = [
+        "Richard Calloway is on the floor of his study.",
+        "",
+        "He is still warm.",
+        "",
+        "Dr. Soames says cardiac arrest.",
+        "She says it carefully, the way doctors say things",
+        "they are not certain of.",
+        "",
+        "You stand in the doorway of his study",
+        "and you look at the room.",
+        "",
+        "The chair, displaced.",
+        "The glass on the sideboard — a residue around the rim.",
+        "The silver tray in the corridor outside.",
+        "",
+        "You think about the headache at dinner.",
+        "You think about the glass.",
+        "You think about the fact that someone on this yacht",
+        "killed the man you came here to investigate.",
+        "",
+        "You hold your badge for a moment.",
+        "",
+        "Then you go back out into the corridor",
+        "and you tell Marcus Webb to wake everyone up.",
+    ]
+
+    for line in james_thoughts:
+        if line:
+            console.print(f"  [white]{line}[/white]")
+        else:
+            console.print()
+        time.sleep(0.06)
+
+    press_enter()
+
+    # Screen 6 — House arrest announcement
+    clear()
+    console.print(Panel(
+        "[bold white]01:30 — THE DINING ROOM[/bold white]\n\n"
+        "[dim]All six suspects present.\n"
+        "Some in dressing gowns. Some still dressed.\n"
+        "Everyone trying to read the room.[/dim]",
+        border_style="dim"
+    ))
+    press_enter()
+
+    console.print(Panel(
+        "[bold cyan]DS James Okafor:[/bold cyan]\n\n"
+        "[white]\"My name is Detective Sergeant James Okafor.\n"
+        "Metropolitan Police, Organised Crime Unit.\n"
+        "I was aboard this vessel in a covert capacity.\n"
+        "That capacity has changed.\n\n"
+        "Richard Calloway's death is suspicious.\n"
+        "Until I determine otherwise, it is a murder investigation.\n\n"
+        "The harbour authority has confirmed no vessel movement\n"
+        "before 07:00 at the earliest.\n"
+        "That means no one leaves The Meridian tonight.\n\n"
+        "You are not under arrest.\n"
+        "You are persons of interest in an active investigation.\n"
+        "You are required to cooperate fully\n"
+        "and to remain in the areas I designate.\n\n"
+        "Are there any questions?\"[/white]",
+        border_style="cyan"
+    ))
+    press_enter()
+
+    console.print(Panel(
+        "[dim]Silence.[/dim]\n\n"
+        "[white]Then Gerald Ashworth says, very quietly:\n"
+        "\"Christ.\"\n\n"
+        "Nobody else speaks.[/white]\n\n"
+        "[bold white]You nod once.[/bold white]\n\n"
+        "[bold cyan]\"Then let's begin.\"[/bold cyan]",
+        border_style="dim"
+    ))
+    press_enter()
 
 # ─────────────────────────────────────────────
 #  MAIN
@@ -452,14 +664,11 @@ def main():
         return
 
     state = get_initial_state()
-    console.print(Panel(
-        "[dim]The storm seals the yacht.\n"
-        "The investigation begins.[/dim]",
-        border_style="dim"
-    ))
-    press_enter()
+    
+    # Show opening sequence before Turn 1
+    show_opening_sequence(state)
+    
     game_loop(state)
-
 
 if __name__ == "__main__":
     main()
