@@ -436,6 +436,10 @@ def run_wrong_accusation(suspect_id, state):
         state["accusations_remaining"]
     )
 
+    # Stage 2 activates after 5 turns
+    # (checked in game loop)
+    state["escalation_stage_2_turn"] = state["turn"] + 5
+
     if state["accusations_remaining"] <= 0:
         state["game_over"] = True
         state["game_result"] = "loss_accusations"

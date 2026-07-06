@@ -400,8 +400,116 @@ def show_ending(result):
             "that is not a question this voyage answered.[/white]",
             border_style="magenta"
         ))
+    
+    elif result == "loss_hunted":
+        console.print(Panel(
+            "[red]THE KILLER MOVES[/red]\n\n"
+            "[white]The lights go out in the corridor "
+            "outside your cabin.\n\n"
+            "You reach for something —\n"
+            "your phone, the light switch —\n\n"
+            "The corridor is very dark.\n"
+            "The storm is very loud.\n\n"
+            "Dante Reyes is a professional.\n"
+            "He has done this before.[/white]",
+            border_style="red"
+        ))
 
     press_enter()
+
+
+def run_escalation(state):
+    """
+    Dante's Stage 2 scripted movement after wrong accusation.
+    Visits three locations in sequence to tamper with evidence.
+    """
+    import random
+
+    stage = state.get("escalation_stage", 0)
+    escalation_turn = state.get("escalation_turn", 0)
+
+    if stage < 2:
+        return
+
+    # Which location Dante visits depends on how many
+    # turns since escalation started
+    turns_since = state["turn"] - escalation_turn
+    visited = state.get("dante_visited", [])
+
+    locations = [
+        ("communications_room", "router_log",
+         "The steward reports seeing Dante Reyes "
+         "near the communications room."),
+        ("upper_deck_corridor", "stern_tissue",
+         "Dante was seen on the upper deck corridor."),
+        ("richard_study", "richard_tablet",
+         "Dante was found outside Richard's study.\n"
+         "He says nothing when questioned."),
+    ]
+
+    for i, (room, clue, message) in enumerate(locations):
+        if i not in visited and turns_since >= (i * 5):
+            visited.append(i)
+            state["dante_visited"] = visited
+
+            # Move Dante to this location
+            state["suspects"]["dante"]["location"] = room
+
+            # Show narrative message
+            console.print(Panel(
+                f"[yellow]{message}[/yellow]",
+                border_style="yellow",
+                title="[yellow]MOVEMENT OBSERVED[/yellow]"
+            ))
+            pause(1.5)
+
+            # Attempt to tamper with the clue
+            if clue not in state["clues_found"]:
+                import random
+                roll = random.random()
+                if roll < 0.35:
+                    state["clues_destroyed"].add(clue)
+                    console.print(
+                        f"  [red]Evidence may have been disturbed.[/red]"
+                    )
+                elif roll < 0.65:
+                    state["clues_degraded"].add(clue)
+            break
+
+
+def run_fatal_event_check(state):
+    """
+    Turn 120+ danger. Each turn has a 1-in-5 chance
+    of a fatal event ending the game.
+    """
+    import random
+
+    if state["turn"] < 120:
+        return False
+    if state.get("escalation_stage", 0) < 3:
+        return False
+
+    roll = random.random()
+    if roll < 0.20:
+        clear()
+        console.print(Panel(
+            "[red]THE KILLER MOVES[/red]\n\n"
+            "[white]The lights go out in the corridor "
+            "outside your cabin.\n\n"
+            "You reach for something — your phone, "
+            "the light switch —\n\n"
+            "The corridor is very dark.\n\n"
+            "The storm is very loud.\n\n"
+            "Dante Reyes is a professional.\n\n"
+            "He has done this before.[/white]",
+            border_style="red"
+        ))
+        press_enter()
+        state["game_over"] = True
+        state["game_result"] = "loss_hunted"
+        return True
+
+    return False
 
 
 # ─────────────────────────────────────────────
@@ -411,6 +519,32 @@ def show_ending(result):
 def game_loop(state):
     """The main game loop."""
     while not state["game_over"]:
+
+        # Advance escalation to Stage 2 if needed
+        stage2_turn = state.get("escalation_stage_2_turn", 999)
+        if (state["escalation_stage"] == 1
+                and state["turn"] >= stage2_turn):
+            state["escalation_stage"] = 2
+            state["dante_visited"] = []
+            console.print(Panel(
+                "[red]Dante Reyes has stopped cooperating "
+                "with the house arrest.[/red]\n"
+                "[dim]He has been seen moving through the yacht.[/dim]",
+                border_style="red"
+            ))
+            press_enter()
+
+        # Run Dante's scripted movement
+        if state.get("escalation_stage", 0) >= 2:
+            run_escalation(state)
+
+        # Fatal event check Turn 120+
+        if state["turn"] >= 120:
+            if state.get("escalation_stage", 0) >= 1:
+                state["escalation_stage"] = 3
+            if run_fatal_event_check(state):
+                show_ending("loss_hunted")
+                break
 
         # Check loss conditions
         result = check_game_end(state)
