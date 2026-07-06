@@ -96,6 +96,28 @@ def get_initial_state():
             },
         },
 
+        # Crew
+        "crew": {
+            "marcus": {
+                "name": "Marcus Webb",
+                "location": "galley",
+                "trust": 0,
+                "interviewed": False,
+            },
+            "soames": {
+                "name": "Dr. Harriet Soames",
+                "location": "medical_bay",
+                "trust": 0,
+                "interviewed": False,
+            },
+            "captain": {
+                "name": "Captain Owen Marsh",
+                "location": "bridge",
+                "trust": 0,
+                "interviewed": False,
+            },
+        },
+
         # Clues
         "clues_found":          set(),
         "clues_destroyed":      set(),

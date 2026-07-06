@@ -90,7 +90,7 @@ ROOMS = {
             "Gerald Ashworth has colonised the sofa nearest the bar."
         ),
         "connections": ["bow_deck", "dining_room", "library",
-                        "guest_cabin_1", "guest_cabin_2", "communications_room"],
+                        "guest_cabin_1", "guest_cabin_2", "communications_room", "upper_deck_corridor"],
         "clues": ["gerald_glasses", "gerald_note", "gerald_phone",
                   "gerald_confession"],
     },
@@ -192,7 +192,7 @@ ROOMS = {
             "A compact galley kitchen, a mess table, crew corridors. "
             "Marcus Webb moves between here and the service routes above."
         ),
-        "connections": ["main_saloon", "engine_room"],
+        "connections": ["main_saloon", "engine_room", "medical_bay"],
         "clues": ["marcus_service_log", "glenfarclas_bottle",
                   "crew_observations", "galley_bin"],
     },

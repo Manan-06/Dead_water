@@ -173,6 +173,112 @@ def get_available_topics(suspect_id, state, action_type, dialogue):
     return topics
 
 
+def talk_to_crew(crew_id, state):
+    """
+    Conversation system for crew members.
+    Simpler than suspects — no trust system,
+    just topic selection and clue unlocking.
+    """
+    from dialogues.crew import MARCUS, SOAMES, CAPTAIN
+    from data.clues_data import CLUES
+
+    crew_data = {
+        "marcus": MARCUS,
+        "soames": SOAMES,
+        "captain": CAPTAIN,
+    }
+
+    crew_info = state["crew"][crew_id]
+    dialogue = crew_data.get(crew_id)
+
+    if not dialogue:
+        console.print(
+            f"\n  [dim]{crew_info['name']} nods but says nothing useful.[/dim]"
+        )
+        press_enter()
+        return
+
+    while True:
+        clear()
+        console.print(Panel(
+            f"[bold white]{crew_info['name']}[/bold white]\n"
+            f"[dim]Crew member — {crew_id.title()}[/dim]",
+            border_style="cyan"
+        ))
+
+        # Build topic menu
+        topics = dialogue["topics"]
+        available = []
+
+        for topic_id, topic_data in topics.items():
+            # Check if requires a clue
+            required_clue = topic_data.get("requires_clue")
+            if required_clue and required_clue not in state["clues_found"]:
+                continue
+
+            # Check if requires a flag
+            required_flag = topic_data.get("requires_flag")
+            if required_flag and not state.get(required_flag):
+                continue
+
+            available.append((topic_id, topic_data))
+
+        if not available:
+            console.print(
+                "  [dim]There is nothing more to discuss.[/dim]"
+            )
+            press_enter()
+            return
+
+        console.print(
+            "\n  [bold yellow]What do you want to ask?[/bold yellow]\n"
+        )
+        menu_options = []
+        for i, (topic_id, topic_data) in enumerate(available):
+            key = str(i + 1)
+            console.print(
+                f"  [cyan][{key}][/cyan]  {topic_data['label']}"
+            )
+            menu_options.append((key, topic_id))
+
+        console.print("  [cyan][L][/cyan]  Leave")
+        menu_options.append(("L", "Leave"))
+
+        choice = get_choice(menu_options)
+
+        if choice == "l":
+            return
+
+        topic_id = menu_options[int(choice) - 1][1]
+        topic_data = topics[topic_id]
+
+        # Show response
+        show_response(crew_info["name"], topic_data["response"])
+
+        # Set flags
+        unlock_flag = topic_data.get("unlocks_flag")
+        if unlock_flag:
+            state[unlock_flag] = True
+            if unlock_flag == "marcus_interviewed":
+                state["marcus_interviewed"] = True
+            if unlock_flag == "aconitine_identified":
+                console.print(
+                    "\n  [green]Aconitine identified. "
+                    "The poison is confirmed.[/green]"
+                )
+
+        # Unlock clue
+        unlock_clue = topic_data.get("unlocks_clue")
+        if unlock_clue and unlock_clue not in state["clues_found"]:
+            from state import add_clue
+            add_clue(unlock_clue, state)
+            if unlock_clue in CLUES:
+                show_clue_found(CLUES[unlock_clue])
+
+        # Mark as interviewed
+        crew_info["interviewed"] = True
+        
+
 def get_direct_challenges(suspect_id, state, dialogue):
     """
     Returns available direct challenge topics

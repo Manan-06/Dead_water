@@ -50,6 +50,25 @@ def build_actions(state):
                 actions.append((talk_key, f"[dim]{suspect['name']} (hostile)[/dim]", 1))
             key_index += 1
 
+    # Talk to crew in this room
+    CREW_ROOMS = {
+        "marcus":  "galley",
+        "soames":  "medical_bay",
+        "captain": "bridge",
+    }
+    CREW_KEYS = ["F", "G", "H"]
+    crew_key_index = 0
+    for crew_id, room_id in CREW_ROOMS.items():
+        if room_id == state["current_room"]:
+            key = CREW_KEYS[crew_key_index]
+            crew_member = state["crew"][crew_id]
+            actions.append((
+                key,
+                f"Talk to {crew_member['name']}",
+                1
+            ))
+            crew_key_index += 1
+
     # Movement
     for i, connection in enumerate(room["connections"]):
         connected_room = ROOMS[connection]
@@ -279,6 +298,26 @@ def execute_action(choice, actions, state):
         ]
         if key_index < len(suspects_in_room):
             talk_to_suspect(suspects_in_room[key_index], state, "talk")
+        spend_action(state)
+        return True
+    
+    # TALK TO CREW
+    if choice in ("f", "g", "h"):
+        from suspects import talk_to_crew
+        CREW_ROOMS = {
+            "marcus":  "galley",
+            "soames":  "medical_bay",
+            "captain": "bridge",
+        }
+        crew_keys = ["f", "g", "h"]
+        key_index = crew_keys.index(choice)
+        room_id = state["current_room"]
+        crew_in_room = [
+            cid for cid, room in CREW_ROOMS.items()
+            if room == room_id
+        ]
+        if key_index < len(crew_in_room):
+            talk_to_crew(crew_in_room[key_index], state)
         spend_action(state)
         return True
 
