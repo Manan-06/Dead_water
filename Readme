@@ -1,0 +1,180 @@
+# DEAD WATER
+### A Murder Mystery Aboard *The Meridian*
+
+---
+
+## THE STORY
+
+Richard Calloway is dead.
+
+The chairman of Calloway Maritime Holdings — knighted, celebrated, worth
+eight hundred million pounds — was found on the floor of his private study
+aboard his superyacht *The Meridian* at 00:40. The harbour authority has
+confirmed no vessel movement until morning. The storm has sealed the yacht.
+
+You are Detective Sergeant James Okafor, Metropolitan Police, Organised
+Crime Unit. You came aboard to investigate Richard Calloway's criminal
+network. Now you have to solve his murder.
+
+Six suspects. One killer. 150 turns.
+
+---
+
+## HOW TO RUN
+
+### Option A — Run the Executable (Windows)
+1. Double-click `DeadWater.exe`
+2. If Windows Defender warns you, click **More Info → Run Anyway**
+   (Normal for unsigned executables)
+3. The game runs in a terminal window
+4. **Recommended:** Run in Windows Terminal for best colour support
+
+### Option B — Run the Python Script (Any Platform)
+Requirements: Python 3.8 or higher
+
+---
+
+## HOW TO PLAY
+
+### Navigation
+Type the letter shown in **[brackets]** and press **Enter**.
+Lowercase and uppercase both work.
+
+### Each Turn
+You have **2 actions per turn**. Choose wisely.
+
+| Action | Cost | What it does |
+|--------|------|-------------|
+| **Explore** | 1 action | Search the current room for clues |
+| **Talk** | 1 action | Speak with a suspect |
+| **Interrogate** | 1 action | Press harder — costs trust, unlocks challenges |
+| **Connect Clues** | Free | Link two clues on the evidence board |
+| **Review Notebook** | Free | See all clues found so far |
+| **View Evidence Board** | Free | See all connections made |
+| **Re-Check** | Full turn | Auto-scan all evidence for contradictions |
+| **Accuse** | 1 action | Formally accuse a suspect |
+| **Call Meeting** | 1 action | Trigger an emergency meeting (once only) |
+
+### Movement
+Moving between rooms is **free** — it does not cost an action.
+
+### Talking to Suspects
+Every suspect has topics you can raise. More topics unlock as you find
+evidence. Build trust to unlock deeper responses.
+
+**Trust** ranges from -5 to +5. It changes based on:
+- Sharing helpful evidence: +1
+- Interrogating (private room): -1
+- Catching them in a lie: +1
+- Wrong accusation: suspect drops to -5
+
+At trust +5 a suspect will tell you their deepest secret.
+At trust -4 or below they refuse to speak.
+
+### Meetings
+Every 14 turns, all suspects assemble for a **passenger meeting**.
+- All 6 give opening statements — listen carefully for contradictions
+- You get **2 free interrogations** at no trust cost
+- Statements evolve as the investigation develops
+
+### Making an Accusation
+You have **2 accusations** for the entire game. Use them carefully.
+
+- You need at least **3 evidence connections** on the board to accuse
+- A wrong accusation alerts the killer and begins evidence tampering
+- Two wrong accusations and the killer comes for you
+- Accusing the right person with strong evidence gives the best ending
+
+---
+
+## THE SUSPECTS
+
+| Suspect | Role | Location |
+|---------|------|----------|
+| **Gerald Ashworth** | Minority shareholder, 30-year partner | Main Saloon |
+| **Dante Reyes** | Logistics consultant (cover identity) | Guest Cabin 2 |
+| **Priya Nair** | Former Head of Compliance | The Library |
+| **Nikolai Voss** | Baltic port developer (cover identity) | Dining Room |
+| **Martin Holt** | Private financial advisor, 19 years | Guest Cabin 1 |
+| **Thomas Whitfield** | Original co-founder, dissolved out 2001 | Bow Deck |
+
+---
+
+## THE YACHT — *THE MERIDIAN*
+
+TOP DECK:    Sky Lounge · Bridge · Upper Deck Corridor
+Richard's Study · Richard's Cabin
+MAIN DECK:   Bow Deck · Main Saloon · Dining Room · Library
+Guest Cabin 1 · Guest Cabin 2
+Communications Room · Stern Deck
+LOWER DECK:  Medical Bay · Crew Quarters & Galley
+BELOW DECK:  Engine Room · Storage Hold
+
+**Crew you can speak to:**
+- **Marcus Webb** (Galley) — the steward who found the body
+- **Dr. Harriet Soames** (Medical Bay) — the ship's medical officer
+- **Captain Owen Marsh** (Bridge) — 22 years in Calloway's employ
+
+---
+
+## TIPS
+
+- **Talk before you interrogate.** Talk is free — save interrogation
+  for when you need to push on a specific lie.
+- **Present evidence.** Showing a suspect a clue often unlocks new
+  dialogue that simply asking won't reach.
+- **Revisit rooms.** New evidence can reveal things you missed before.
+  Watch for the revisit indicator.
+- **Use Re-Check.** When you have several clues and feel stuck,
+  Re-Check automatically finds contradictions you may have missed.
+- **Watch the meetings.** Suspects' opening statements change as the
+  investigation develops. What they choose to say — and not say —
+  is evidence.
+- **Trust matters more than pressure.** A suspect at +4 trust will
+  tell you things no amount of interrogation will extract at -2.
+- **The killer is watching.** After a wrong accusation, evidence
+  begins to disappear. Protect your most important undiscovered rooms.
+
+---
+
+## ENDINGS
+
+There are **6 possible endings** depending on your choices:
+
+| Ending | How |
+|--------|-----|
+| **Case Closed** | Accuse correctly with 5+ evidence connections |
+| **Partial Resolution** | Accuse correctly with 3-4 connections |
+| **The Whole Truth** | Accuse both the architect and the instrument |
+| **Turn Limit** | Run out of turns without solving the case |
+| **Investigation Collapsed** | Push every suspect to hostility |
+| **The Killer Moves** | Two wrong accusations — or survive too long |
+
+---
+
+## TECHNICAL NOTES
+
+- Built with Python 3.12 and the Rich library
+- Runs in any modern terminal (Windows Terminal recommended on Windows)
+- No save system — each run is a single session
+- Average playtime: 45-90 minutes per run
+
+---
+
+## BUILDING FROM SOURCE
+
+```bash
+pip install rich pyinstaller
+pyinstaller --onefile --console --name DeadWater main.py
+```
+
+The executable will appear in `dist/DeadWater.exe`
+
+---
+
+*"In the vacuum between stars, the only thing that carries is*
+*what you choose to say."*
+
+---
+
+*Dead Water — created for SummerSiege 2026*
