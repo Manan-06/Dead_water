@@ -146,6 +146,18 @@ def show_room(room_id, rooms_data, state):
 
     content = f"[white]{room['description']}[/white]"
 
+    turn = state["turn"]
+    if room["deck"] in ("top", "main") and room_id not in (
+        "library", "guest_cabin_1", "guest_cabin_2",
+        "dining_room", "main_saloon"
+    ):
+        if turn < 50:
+            content += "\n\n[dim]The storm presses hard against the hull.[/dim]"
+        elif turn < 100:
+            content += "\n\n[dim]The storm is easing slightly. The hull groans.[/dim]"
+        else:
+            content += "\n\n[dim]The storm is breaking. Dawn is close.[/dim]"
+
     if suspects_here:
         names = ", ".join(suspects_here)
         content += f"\n\n[yellow]Present:[/yellow] [white]{names}[/white]"
@@ -332,9 +344,17 @@ def show_wrong_accusation(suspect_name, accusations_left):
     pause(2)
 
 
-def show_narrative(text, colour="white"):
-    """Display story text."""
-    console.print(f"  [{colour}]{text}[/{colour}]")
+def show_narrative(text, colour="white", slow=False):
+    """Display story text with optional typewriter effect."""
+    if slow:
+        for line in text.split("\n"):
+            if line.strip():
+                console.print(f"  [{colour}]{line}[/{colour}]")
+                time.sleep(0.04)
+            else:
+                console.print()
+    else:
+        console.print(f"  [{colour}]{text}[/{colour}]")
 
 
 # ─────────────────────────────────────────────

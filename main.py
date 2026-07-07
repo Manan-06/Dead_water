@@ -375,86 +375,298 @@ def show_ending(result):
 
     if result == "loss_turns":
         console.print(Panel(
-            "[red]TURN LIMIT REACHED[/red]\n\n"
-            "[white]The storm broke at dawn. The harbour cleared.\n"
-            "The guests disembarked. The killer walked free.\n\n"
-            "The truth was there. You were close.\n"
-            "Close is not enough.[/white]",
+            "[red]TURN LIMIT REACHED[/red]",
             border_style="red"
         ))
+        console.print()
+
+        lines = [
+            "The storm broke at dawn.",
+            "",
+            "The harbour authority confirmed clearance at 07:00.",
+            "The guests disembarked at Portsmouth.",
+            "Statements were taken. Details were noted.",
+            "The investigation passed to a team that wasn't there.",
+            "",
+            "You filed a report that contained everything you found",
+            "but nothing that added up to enough.",
+            "",
+            "Six months later, the inquest returned an open verdict.",
+            "",
+            "Dante Reyes returned to Madrid.",
+            "",
+            "You think about The Meridian sometimes.",
+            "About the glass on the silver tray.",
+            "About the things you found and couldn't connect.",
+            "About the things you didn't find in time.",
+            "",
+            "The truth was there.",
+            "You were close.",
+            "",
+            "Close is not enough.",
+        ]
+        for line in lines:
+            if line:
+                console.print(f"  [white]{line}[/white]")
+            else:
+                console.print()
+            time.sleep(0.05)
 
     elif result == "loss_isolated":
         console.print(Panel(
-            "[red]INVESTIGATION COLLAPSED[/red]\n\n"
-            "[white]Every suspect has closed themselves off.\n"
-            "No one will speak to you.\n"
-            "The case is unsolvable.[/white]",
+            "[red]INVESTIGATION COLLAPSED[/red]",
             border_style="red"
         ))
+        console.print()
+
+        lines = [
+            "Every door closed.",
+            "",
+            "One by one they stopped talking.",
+            "Stopped answering. Stopped looking at you.",
+            "",
+            "You walked the corridors of The Meridian alone",
+            "while the storm pressed against the hull",
+            "and the truth sat in rooms you could no longer enter.",
+            "",
+            "The case is unsolvable.",
+            "Not because the evidence isn't there.",
+            "Because you burned every bridge that led to it.",
+            "",
+            "The harbour clears at dawn.",
+            "You disembark with nothing.",
+            "",
+            "Dante Reyes walks down the gangway ahead of you.",
+            "He does not look back.",
+        ]
+        for line in lines:
+            if line:
+                console.print(f"  [white]{line}[/white]")
+            else:
+                console.print()
+            time.sleep(0.05)
 
     elif result == "loss_accusations":
         console.print(Panel(
-            "[red]THE KILLER MOVES[/red]\n\n"
-            "[white]Two wrong accusations.\n"
-            "The corridor outside your cabin goes dark.\n\n"
-            "Dante Reyes is a professional.\n"
-            "He has done this before.[/white]",
+            "[red]THE KILLER MOVES[/red]",
             border_style="red"
         ))
+        console.print()
+
+        lines = [
+            "Two wrong accusations.",
+            "",
+            "That night, the lights go out in the corridor",
+            "outside your cabin.",
+            "",
+            "You hear the sound of a door.",
+            "",
+            "You reach for something —",
+            "your phone, the light switch —",
+            "",
+            "The corridor is very dark.",
+            "",
+            "The storm is very loud.",
+            "",
+            "Dante Reyes is a professional.",
+            "",
+            "He has done this before.",
+        ]
+        for line in lines:
+            if line:
+                console.print(f"  [white]{line}[/white]")
+            else:
+                console.print()
+            time.sleep(0.06)
+
+    elif result == "loss_hunted":
+        console.print(Panel(
+            "[red]HUNTED[/red]",
+            border_style="red"
+        ))
+        console.print()
+
+        lines = [
+            "Turn 120.",
+            "",
+            "The storm is breaking.",
+            "The harbour will clear soon.",
+            "You were so close.",
+            "",
+            "The lights go out.",
+            "",
+            "Not a power failure.",
+            "A deliberate thing.",
+            "",
+            "Dante Reyes has been watching you",
+            "the way you have been watching him.",
+            "",
+            "The difference is he finished first.",
+        ]
+        for line in lines:
+            if line:
+                console.print(f"  [white]{line}[/white]")
+            else:
+                console.print()
+            time.sleep(0.06)
 
     elif result == "win_full":
         console.print(Panel(
-            "[green]CASE CLOSED[/green]\n\n"
-            "[white]The storm breaks at dawn.\n"
-            "A police launch meets the yacht at the harbour mouth.\n\n"
-            "Dante Reyes is taken aboard.\n"
-            "He says nothing.\n\n"
-            "You stand on the bow deck and watch the sky lighten.\n"
-            "The truth is known.\n"
-            "It is enough.[/white]",
+            "[green]CASE CLOSED[/green]",
             border_style="green"
         ))
+        console.print()
+
+        lines = [
+            "The storm breaks at dawn.",
+            "",
+            "Through the porthole, the harbour lights are still on.",
+            "The sky is getting lighter.",
+            "Somewhere behind you, a police launch is coming.",
+            "",
+            "Thomas Whitfield comes to stand beside you",
+            "at the bow railing.",
+            "",
+            "'Did you find what you needed?'",
+            "",
+            "'Yes.'",
+            "",
+            "'All of it?'",
+            "",
+            "You think about that.",
+            "",
+            "'Enough of it.'",
+            "",
+            "He nods. He looks at the water.",
+            "",
+            "'Richard spent forty years building something",
+            "that required him to destroy everything around it to survive.",
+            "People. Relationships.",
+            "Whatever was left of himself that wasn't useful.'",
+            "",
+            "'And in the end the thing that killed him",
+            "was that he couldn't stop.'",
+            "",
+            "The harbour lights are still on.",
+            "The sky is getting lighter.",
+            "",
+            "Dante Reyes is taken aboard the launch.",
+            "He says nothing.",
+            "",
+            "Case closed.",
+        ]
+        for line in lines:
+            if line:
+                console.print(f"  [green]{line}[/green]"
+                              if line in ("Case closed.",)
+                              else f"  [white]{line}[/white]")
+            else:
+                console.print()
+            time.sleep(0.05)
 
     elif result == "win_partial":
         console.print(Panel(
-            "[yellow]PARTIAL RESOLUTION[/yellow]\n\n"
-            "[white]Dante is arrested. His lawyers are already working.\n"
-            "Your evidence is sufficient for charges.\n"
-            "Whether it survives six months of legal process\n"
-            "is another question.\n\n"
-            "You file your report.\n"
-            "It will have to be enough.[/white]",
+            "[yellow]PARTIAL RESOLUTION[/yellow]",
             border_style="yellow"
         ))
+        console.print()
+
+        lines = [
+            "The storm breaks. The launch comes.",
+            "",
+            "Dante is taken aboard. He says nothing.",
+            "",
+            "Your evidence is sufficient for arrest.",
+            "Whether it is sufficient for prosecution",
+            "depends on what survives the next six months",
+            "of legal process.",
+            "What gets suppressed. What gets challenged.",
+            "",
+            "You stand on the dock and watch the launch go.",
+            "",
+            "You know what you know.",
+            "You are not certain the right people will know it",
+            "by the time it reaches the right rooms.",
+            "",
+            "You file your report on the harbour master's computer.",
+            "",
+            "It is a good report.",
+            "It will have to be enough.",
+        ]
+        for line in lines:
+            if line:
+                console.print(f"  [white]{line}[/white]")
+            else:
+                console.print()
+            time.sleep(0.05)
 
     elif result == "win_complex":
         console.print(Panel(
-            "[magenta]THE WHOLE TRUTH[/magenta]\n\n"
-            "[white]Two people are taken off The Meridian.\n\n"
-            "Dante, who planned it.\n"
-            "Priya, who carried it out.\n\n"
-            "You stand on the deck for a long time after.\n\n"
-            "The truth you found is the whole truth.\n"
-            "What justice looks like when applied to it —\n"
-            "that is not a question this voyage answered.[/white]",
+            "[magenta]THE WHOLE TRUTH[/magenta]",
             border_style="magenta"
         ))
-    
-    elif result == "loss_hunted":
-        console.print(Panel(
-            "[red]THE KILLER MOVES[/red]\n\n"
-            "[white]The lights go out in the corridor "
-            "outside your cabin.\n\n"
-            "You reach for something —\n"
-            "your phone, the light switch —\n\n"
-            "The corridor is very dark.\n"
-            "The storm is very loud.\n\n"
-            "Dante Reyes is a professional.\n"
-            "He has done this before.[/white]",
-            border_style="red"
-        ))
+        console.print()
 
+        lines = [
+            "Two people are taken off The Meridian.",
+            "",
+            "Dante, who planned it.",
+            "Priya, who carried it out.",
+            "",
+            "You watch them board the launch separately.",
+            "Dante looks at the water.",
+            "Priya looks at you.",
+            "",
+            "She does not look angry.",
+            "She looks like someone who has been waiting",
+            "for this for a long time —",
+            "not the arrest,",
+            "but the moment of being fully seen.",
+            "",
+            "'You know what I believed,' she says.",
+            "'Yes.'",
+            "'Does that matter?'",
+            "",
+            "You think about the answer honestly.",
+            "",
+            "'To the law? I don't know.",
+            "To me — yes.'",
+            "",
+            "She nods once. She boards the launch.",
+            "",
+            "You stand on the deck for a long time after.",
+            "",
+            "The truth you found is the whole truth.",
+            "What justice looks like when applied to it —",
+            "that is not a question this voyage answered.",
+            "",
+            "Maybe no voyage does.",
+        ]
+        for line in lines:
+            if line:
+                console.print(f"  [white]{line}[/white]")
+            else:
+                console.print()
+            time.sleep(0.05)
+
+    console.print()
+    console.print(Panel(
+        f"[dim]Result: {result.replace('_', ' ').upper()}[/dim]",
+        border_style="dim"
+    ))
     press_enter()
+
+    # Ask to play again
+    console.print(
+        "\n  [cyan][P][/cyan]  Play again"
+        "\n  [cyan][Q][/cyan]  Quit\n"
+    )
+    choice = get_choice([("P", "Play again"), ("Q", "Quit")])
+    if choice == "p":
+        main()
+    else:
+        console.print("\n  [dim]Thank you for playing Dead Water.[/dim]\n")
+        sys.exit(0)
 
 
 def run_escalation(state):
@@ -558,6 +770,22 @@ def run_fatal_event_check(state):
 def game_loop(state):
     """The main game loop."""
     while not state["game_over"]:
+
+
+        # Check win condition first
+        if state.get("game_result") in (
+            "win_full", "win_partial", "win_complex"
+        ):
+            show_ending(state["game_result"])
+            break
+
+        # Check loss conditions
+        result = check_game_end(state)
+        if result:
+            state["game_over"] = True
+            state["game_result"] = result
+            show_ending(result)
+            break
 
         # Advance escalation to Stage 2 if needed
         stage2_turn = state.get("escalation_stage_2_turn", 999)
